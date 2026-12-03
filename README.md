@@ -1,6 +1,6 @@
 # django-tasks-db-pool
 
-A multi-process, multi-threaded worker pool for [`django-tasks-db`](docs/architecture.md) designed for Django 6.0+ and Python 3.12+.
+A multi-process, multi-threaded worker pool for [`django-tasks-db`](https://pypi.org/project/django-tasks-db) designed for Django 6.0+ and Python 3.12+.
 
 ## Features
 
@@ -29,7 +29,7 @@ INSTALLED_APPS = [
 ## Quick Start
 
 ```bash
-python manage.py db_pool_worker --processes 2 --workers 8
+python manage.py db_pool_worker --processes 2 --workers 4
 ```
 
 ## Documentation

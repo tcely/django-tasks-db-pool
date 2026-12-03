@@ -4,7 +4,7 @@ build-backend = 'uv_build'
 
 [project]
 name = 'django-tasks-db-pool'
-version = '0.0.2'
+version = '0.0.3'
 description = 'A multi-process, multi-threaded worker pool for django-tasks-db'
 readme = 'README.md'
 requires-python = '>=3.12'

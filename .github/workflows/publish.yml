@@ -38,6 +38,10 @@ jobs:
           print(f'Verified release version: {version}')
           EOF
 
+      - name: Create PyPi README.md file
+        run: |
+          uv run python scripts/inline_readme.py
+
       - name: Build sdist and wheel
         run: uv build
 
