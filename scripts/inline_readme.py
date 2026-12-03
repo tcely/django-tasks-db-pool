@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-'''Inline linked Markdown files into the project-root README.md.'''
+"""Inline linked Markdown files into the project-root README.md."""
 
 from __future__ import annotations
 
@@ -12,7 +12,6 @@ import tempfile
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import unquote, urlsplit
-
 
 LINK_RE = re.compile(r'(?<!!)\[([^\]]+)\]\(([^)]+)\)')
 FENCE_RE = re.compile(r'^ {0,3}(`{3,}|~{3,})')
@@ -28,9 +27,7 @@ class Section:
 
 def backup_path(project_root: Path) -> Path:
     key = hashlib.sha256(str(project_root).encode()).hexdigest()[:12]
-    return Path(tempfile.gettempdir()) / (
-        f'{project_root.name}-{key}-README.md'
-    )
+    return Path(tempfile.gettempdir()) / (f'{project_root.name}-{key}-README.md')
 
 
 def slugify(title: str) -> str:
@@ -41,7 +38,7 @@ def slugify(title: str) -> str:
 
 
 def markdown_target(raw_target: str) -> str | None:
-    '''Return a Markdown link URL, excluding an optional title.'''
+    """Return a Markdown link URL, excluding an optional title."""
     match = re.match(r'^\s*(?:<([^>]+)>|(\S+))', raw_target)
     if match is None:
         return None
@@ -49,7 +46,7 @@ def markdown_target(raw_target: str) -> str | None:
 
 
 def shift_headings(markdown: str, levels: int) -> str:
-    '''Demote headings without changing heading-like text inside code fences.'''
+    """Demote headings without changing heading-like text inside code fences."""
     result: list[str] = []
     in_fence = False
     fence_char = ''
@@ -72,11 +69,7 @@ def shift_headings(markdown: str, levels: int) -> str:
             heading = HEADING_RE.match(line)
             if heading:
                 level = min(len(heading.group(2)) + levels, 6)
-                line = (
-                    f'{heading.group(1)}'
-                    f'{"#" * level}'
-                    f'{heading.group(3)}'
-                )
+                line = f'{heading.group(1)}{"#" * level}{heading.group(3)}'
 
         result.append(line)
 
@@ -144,16 +137,10 @@ def main() -> None:
                         return match.group(0)
 
                     parsed = urlsplit(target)
-                    if (
-                        parsed.scheme
-                        or parsed.netloc
-                        or not parsed.path.lower().endswith('.md')
-                    ):
+                    if parsed.scheme or parsed.netloc or not parsed.path.lower().endswith('.md'):
                         return match.group(0)
 
-                    linked_file = (
-                        current_file.parent / unquote(parsed.path)
-                    ).resolve()
+                    linked_file = (current_file.parent / unquote(parsed.path)).resolve()
 
                     try:
                         linked_file.relative_to(project_root)
@@ -178,7 +165,8 @@ def main() -> None:
                         section_by_path[linked_file] = section
                         sections.append(section)
 
-                    return f'[{label}](#{section.anchor})'
+                    # return f'[{label}](#{section.anchor})'
+                    return label
 
                 output.append(LINK_RE.sub(replace_link, line))
 
@@ -192,9 +180,7 @@ def main() -> None:
         while index < len(sections):
             section = sections[index]
             if not section.path.is_file():
-                raise FileNotFoundError(
-                    f'Linked Markdown file not found: {section.path}'
-                )
+                raise FileNotFoundError(f'Linked Markdown file not found: {section.path}')
 
             document = section.path.read_text(encoding='utf-8')
             document = rewrite_links(document, section.path)
@@ -205,10 +191,7 @@ def main() -> None:
 
         readme.write_text(generated.rstrip() + '\n', encoding='utf-8')
         print(f'Generated {readme}')
-        print(
-            'Restore the original with: '
-            'python scripts/inline_readme.py --restore'
-        )
+        print('Restore the original with: python scripts/inline_readme.py --restore')
 
     except Exception:
         if backup.exists() and not readme.exists():
@@ -216,5 +199,5 @@ def main() -> None:
         raise
 
 
-if __name__ == '__main__':
+if '__main__' == __name__:
     main()
