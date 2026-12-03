@@ -4,7 +4,7 @@ build-backend = 'uv_build'
 
 [project]
 name = 'django-tasks-db-pool'
-version = '0.0.8'
+version = '0.0.9'
 description = 'A multi-process, multi-threaded worker pool for django-tasks-db'
 readme = 'README.md'
 requires-python = '>=3.12'
@@ -58,7 +58,6 @@ dev = [
 module-name = 'django_tasks_db_pool'
 module-root = ''
 source-include = ["docs/*.md"]
-source-exclude = ["/docs/TODO.md"]
 
 [tool.uv.sources]
 django-tasks-db = { git = "https://github.com/RealOrangeOne/django-tasks-db.git", rev = "01760dcde845ca28dabbfa087dee99a754d2704d" }
