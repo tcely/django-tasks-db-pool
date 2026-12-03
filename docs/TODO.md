@@ -33,9 +33,9 @@
 - [ ] **Dependency caching & `uv` speedups**: Cache pip/uv environments to cut CI setup time.
 
 ### Automated PyPI Publishing (`.github/workflows/publish.yml`)
-- [ ] **Create release workflow triggered on GitHub Release (`release: types: [published]`)**:
+- [x] **Create release workflow triggered on GitHub Release (`release: types: [published]`)**:
   - Build sdist and wheel with `python -m build` (`pyproject.toml` + `build`).
   - Verify package metadata and README rendering with `twine check dist/*`.
   - Publish to **TestPyPI** on pre-releases and **PyPI** on full releases using **PyPI Trusted Publishing (OIDC)** (`pypa/gh-action-pypi-publish@release/v1` with `id-token: write`, no long-lived API tokens required).
-- [ ] **Tag/version consistency check**: Fail the publish workflow if the Git release tag (`vX.Y.Z`) does not match `project.version` in `pyproject.toml`.
+- [x] **Tag/version consistency check**: Fail the publish workflow if the Git release tag (`vX.Y.Z`) does not match `project.version` in `pyproject.toml`.
 

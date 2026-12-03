@@ -11,9 +11,9 @@ python manage.py db_pool_worker [options]
 | Option | Default | Constraints | Description |
 | :--- | :--- | :--- | :--- |
 | `--processes` | `2` | `>= 2` | Number of worker processes spawned via `ProcessPoolExecutor`. |
-| `--workers` | `8` | `>= --processes` | Total concurrent task workers distributed evenly across processes. |
+| `--workers` | `4` | `>= --processes` | Total concurrent task workers distributed evenly across processes. |
 
-Each worker process allocates one internal coordinator thread to manage queue intake and completion events, plus `workers_for_slot` execution threads in its `ThreadPoolExecutor`. When `--workers` is not evenly divisible by `--processes`, remainder workers are distributed one per slot starting at slot `0`.
+Each worker process has one internal coordinator thread to manage queue intake and completion events, plus `workers_for_slot` execution threads in its `ThreadPoolExecutor`. When `--workers` is not evenly divisible by `--processes`, remainder workers are distributed one per slot starting at slot `0`.
 
 ## Queue & Backend Selection
 
@@ -31,7 +31,7 @@ At startup, `DatabaseTaskAdapter` snapshots `task_backends[backend_name].queues`
 | :--- | :--- | :--- | :--- |
 | `--interval` | `0.1` | `> 0` | Initial polling interval in seconds when the database has no ready tasks. |
 | `--backoff` | `1.15` | `>= 1.0` | Exponential backoff multiplier applied on consecutive empty polls. |
-| `--max-delay` | `10.0` | `> 0` | Maximum polling interval in seconds. |
+| `--max-delay` | `20.0` | `> 0` | Maximum polling interval in seconds. |
 
 Idle delays follow Huey's exponential formula:
 
@@ -45,7 +45,7 @@ Any incoming task event or claimed task resets `attempts` back to `0`.
 
 | Option | Default | Description |
 | :--- | :--- | :--- |
-| `--grace-timeout` | `30.0` | Seconds to wait for actively running tasks to finish after the first shutdown signal. |
+| `--grace-timeout` | `60.0` | Seconds to wait for actively running tasks to finish after the first shutdown signal. |
 | `--worker-id` | Random 32-char string | Unique identifier recorded in `DBTaskResult.worker_ids`. |
 | `--lock-file` | `None` | Path to a lock file updated by `WorkerStatus` for healthchecks. |
 | `--s6-notify-fd` | `None` | Open file descriptor (`>= 3`) used to signal s6 readiness once all worker processes start. |

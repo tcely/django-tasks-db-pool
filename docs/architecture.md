@@ -17,10 +17,13 @@ Command Process
 
 ## Single Database Coordinator Thread
 
-Only `db-coordinator-thread` in the command process interacts with the database:
+Pool-coordination database operations are handled only by `db-coordinator-thread` in the command process:
 
-- **Zero cross-process lock contention**: Child worker processes never open database connections to claim tasks or update task statuses.
+- **No cross-process contention for pool-coordination operations**: Child worker processes never open database connections to claim tasks or update task statuses.
 - **Readiness barrier**: Worker processes emit `WORKER_READY` after completing their startup jitter (`[0.001s, 5.0s]`) and initializing their `ThreadPoolExecutor`. The coordinator invokes `WorkerStatus.mark_started()` only after every process reports `WORKER_READY`.
+
+> [!NOTE]
+> Code inside custom task functions may also access the database from worker threads.
 
 ## Lazy Claiming & Burst Ramp-Up
 
@@ -32,8 +35,10 @@ Only `db-coordinator-thread` in the command process interacts with the database:
 
 ## Sync & Async Execution
 
+For both asynchronous and synchronous tasks, `django.db.close_old_connections()` is called before and after execution.
+
 Inside each worker process, `execute_on_worker_thread` runs tasks directly on the assigned `ThreadPoolExecutor` thread:
 
 - **`async def` tasks**: Executed via a persistent per-thread `asyncio.Runner` (`ThreadRunnerRegistry`), reusing the event loop across consecutive tasks on that thread and closing all runners deterministically on exit.
-- **Synchronous tasks**: Executed directly on the worker thread with `django.db.close_old_connections()` called before and after execution.
+- **`def` tasks**: Executed directly on the worker thread.
 
