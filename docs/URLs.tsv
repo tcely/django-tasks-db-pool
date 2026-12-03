@@ -1,0 +1,11 @@
+key	scheme	host	path	description
+PYPI_PROJECT_URL	https	pypi.org	/p/django-tasks-db-pool	Published PyPI project page
+TESTPYPI_PROJECT_URL	https	test.pypi.org	/p/django-tasks-db-pool	Published TestPyPI project page
+TESTPYPI_UPLOAD_URL	https	test.pypi.org	/legacy/	TestPyPI upload endpoint
+PYPI_PENDING_PUBLISHER	https	pypi.org	/manage/account/publishing/	PyPI new/pending trusted publisher setup
+PYPI_PROJECT_PUBLISHER	https	pypi.org	/manage/project/django-tasks-db-pool/settings/publishing/	PyPI existing project publishing settings
+TESTPYPI_PENDING_PUBLISHER	https	test.pypi.org	/manage/account/publishing/	TestPyPI new/pending trusted publisher setup
+TESTPYPI_PROJECT_PUBLISHER	https	test.pypi.org	/manage/project/django-tasks-db-pool/settings/publishing/	TestPyPI existing project publishing settings
+PYPI_TRUSTED_DOCS	https	docs.pypi.org	/trusted-publishers/	Official PyPI Trusted Publishers guide
+REPO_URL	https	github.com	/tcely/django-tasks-db-pool	Source repository URL
+REPO_ISSUES_URL	https	github.com	/tcely/django-tasks-db-pool/issues	Issue tracker URL

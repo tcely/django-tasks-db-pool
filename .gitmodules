@@ -1,0 +1,3 @@
+[submodule "django-tasks-db"]
+	path = vendor/django-tasks-db
+	url = https://github.com/RealOrangeOne/django-tasks-db.git
