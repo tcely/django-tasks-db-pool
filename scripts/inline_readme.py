@@ -165,7 +165,7 @@ def main() -> None:
                         section_by_path[linked_file] = section
                         sections.append(section)
 
-                    return f'[{label}](#user-content-{section.anchor})'
+                    return f'[{label}](#{section.anchor})'
 
                 output.append(LINK_RE.sub(replace_link, line))
 
