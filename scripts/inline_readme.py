@@ -33,7 +33,7 @@ def backup_path(project_root: Path) -> Path:
 def slugify(title: str) -> str:
     slug = title.lower()
     slug = re.sub(r'[^\w\s-]', '', slug)
-    slug = re.sub(r'[\s_-]+', '-', slug).strip('-')
+    slug = re.sub(r'[\s_-]', '-', slug).strip('-')
     return slug or 'section'
 
 
@@ -165,8 +165,7 @@ def main() -> None:
                         section_by_path[linked_file] = section
                         sections.append(section)
 
-                    # return f'[{label}](#{section.anchor})'
-                    return label
+                    return f'[{label}](#user-content-{section.anchor})'
 
                 output.append(LINK_RE.sub(replace_link, line))
 
