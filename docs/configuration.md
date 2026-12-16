@@ -10,8 +10,10 @@ python manage.py db_pool_worker [options]
 
 | Option | Default | Constraints | Description |
 | :--- | :--- | :--- | :--- |
-| `--processes` | `2` | `>= 2` | Number of worker processes spawned via `ProcessPoolExecutor`. |
+| `--processes` | `2` | `>= 1` | Number of worker processes spawned via `ProcessPoolExecutor`. 2 or more are recommended when process recycling is enabled. |
 | `--workers` | `4` | `>= --processes` | Total concurrent task workers distributed evenly across processes. |
+| `--max-tasks` | `1000000` | `>= 0` | Task-submission budget per worker process before graceful recycling (`0` disables recycling). |
+
 
 Each worker process has one internal coordinator thread to manage queue intake and completion events, plus `workers_for_slot` execution threads in its `ThreadPoolExecutor`. When `--workers` is not evenly divisible by `--processes`, remainder workers are distributed one per slot starting at slot `0`.
 

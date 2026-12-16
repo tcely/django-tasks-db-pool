@@ -16,5 +16,5 @@ The command process installs handlers for `SIGINT`, `SIGTERM`, and `SIGQUIT` (wh
 ## Thread & Process Crash Recovery
 
 - **Thread-level aborts (`BaseException`)**: If a worker thread aborts with `SystemExit` or `KeyboardInterrupt` during normal operation, `build_completion_event` emits `REQUEUE` so the task goes back onto `task_queue` for another worker without losing its semaphore slot. During shutdown, it emits `RELINQUISH` to reset the task to `READY`.
-- **Worker process crashes**: `check_and_recover_workers` inspects `ProcessPoolExecutor` futures on every coordinator loop iteration. If a worker process exits unexpectedly, its assigned tasks are re-queued and the worker slot is respawned. If the pool enters `BrokenProcessPool`, the pool is recreated and all owned tasks are re-queued.
+- **Worker process crashes & recycling**: `check_and_recover_workers` inspects `ProcessPoolExecutor` futures on every coordinator loop iteration. When a worker process retires after exhausting its `--max-tasks` budget, its slot is respawned without treating the exit as an error. If a worker process exits unexpectedly, its assigned tasks are re-queued and the worker slot is respawned. If the pool enters `BrokenProcessPool`, the pool is recreated and all owned tasks are re-queued.
 

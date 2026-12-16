@@ -66,6 +66,7 @@ def run_worker_pool(
     initial_delay: float = 0.1,
     backoff_factor: float = 1.15,
     max_delay: float = 20.0,
+    max_tasks: int = 1_000_000,
     stop_event: threading.Event | None = None,
     force_event: threading.Event | None = None,
 ) -> None:
@@ -87,7 +88,11 @@ def run_worker_pool(
         event_queue = manager.Queue()
         shutdown_event = manager.Event()
 
-        pool = ProcessPoolExecutor(max_workers=num_processes, mp_context=ctx)
+        pool = ProcessPoolExecutor(
+            max_workers=num_processes,
+            mp_context=ctx,
+            max_tasks_per_child=1,
+        )
         process_pool_holder = [pool]
 
         try:
@@ -98,6 +103,7 @@ def run_worker_pool(
                     task_queue,
                     event_queue,
                     shutdown_event,
+                    max_tasks,
                     workers_for_slot(slot, num_processes, total_workers),
                 )
                 for slot in range(num_processes)
@@ -117,6 +123,7 @@ def run_worker_pool(
                     relinquish_task,
                     status,
                     on_pool_ready,
+                    max_tasks,
                     num_processes,
                     total_workers,
                     ctx,

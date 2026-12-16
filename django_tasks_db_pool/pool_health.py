@@ -23,6 +23,7 @@ def check_and_recover_workers(
     task_queue: Any,
     event_queue: Any,
     shutdown_event: Any,
+    max_tasks: int,
     num_processes: int,
     total_workers: int,
     ctx: mp.context.BaseContext,
@@ -34,8 +35,18 @@ def check_and_recover_workers(
         if not wf.done():
             continue
 
-        exc = wf.exception()
-        logger.error('Worker process slot %d exited unexpectedly: %r', slot, exc)
+        msg = str()
+        pid = None
+        if not is_stopping:
+            pid = tracker.process_pid(slot)
+            if pid is not None and tracker.retirement_enabled(slot, pid):
+                msg = tracker.retire_process(slot, pid)
+
+        if msg and pid:
+            logger.info('Worker process (PID: %d) slot %d exited; %s', pid, slot, msg)
+        else:
+            exc = wf.exception()
+            logger.error('Worker process slot %d exited unexpectedly: %r', slot, exc)
 
         for tid in tracker.tasks_for_slot(slot):
             if is_forced:
@@ -56,12 +67,17 @@ def check_and_recover_workers(
                 task_queue,
                 event_queue,
                 shutdown_event,
+                max_tasks,
                 workers_for_slot(slot, num_processes, total_workers),
             )
         except BrokenProcessPool:
             logger.warning('ProcessPoolExecutor broken; recreating pool')
             pool.shutdown(wait=False, cancel_futures=True)
-            new_pool = ProcessPoolExecutor(max_workers=num_processes, mp_context=ctx)
+            new_pool = ProcessPoolExecutor(
+                max_workers=num_processes,
+                mp_context=ctx,
+                max_tasks_per_child=1,
+            )
             process_pool_holder[0] = new_pool
 
             for tid in tracker.all_owned_ids():
@@ -74,6 +90,7 @@ def check_and_recover_workers(
                     task_queue,
                     event_queue,
                     shutdown_event,
+                    max_tasks,
                     workers_for_slot(s, num_processes, total_workers),
                 )
             break
