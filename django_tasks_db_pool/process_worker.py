@@ -29,6 +29,7 @@ def process_worker(
     task_queue: Any,
     event_queue: Any,
     shutdown_event: Any,
+    max_tasks: int,
     execution_threads: int,
 ) -> None:
     """
@@ -46,11 +47,22 @@ def process_worker(
     if shutdown_event.is_set():
         return
 
+    balance = max(1, max_tasks)
     pid = os.getpid()
     local_slots = threading.BoundedSemaphore(execution_threads)
     in_flight_lock = threading.Lock()
     local_in_flight: dict[Future[Any], str] = dict()
     runner_registry = ThreadRunnerRegistry()
+
+    if 0 < max_tasks and 0 < balance:
+        event_queue.put(
+            WorkEvent(
+                kind=EventKind.PROCESS_BUDGET_SET,
+                worker_slot=worker_slot,
+                pid=pid,
+                value=balance,
+            ),
+        )
 
     try:
         with ThreadPoolExecutor(
@@ -65,7 +77,7 @@ def process_worker(
                 )
             )
 
-            while not shutdown_event.is_set():
+            while 0 < balance and not shutdown_event.is_set():
                 local_slots.acquire()
 
                 if shutdown_event.is_set():
@@ -127,11 +139,22 @@ def process_worker(
                 with in_flight_lock:
                     local_in_flight[fut] = item.task_id
                 fut.add_done_callback(on_done)
+                if 0 < max_tasks:
+                    balance -= 1
 
             with in_flight_lock:
                 remaining = list(local_in_flight.keys())
             if remaining:
                 wait(remaining)
+            if 0 < max_tasks and 0 >= balance:
+                event_queue.put(
+                    WorkEvent(
+                        kind=EventKind.PROCESS_RETIREMENT,
+                        worker_slot=worker_slot,
+                        pid=pid,
+                        value=max_tasks,
+                    ),
+                )
     finally:
         runner_registry.close_all()
         connections.close_all()

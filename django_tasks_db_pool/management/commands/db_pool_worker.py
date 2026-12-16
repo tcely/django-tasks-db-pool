@@ -4,6 +4,7 @@ import logging
 import math
 import os
 from argparse import ArgumentParser, ArgumentTypeError
+from functools import partial
 from pathlib import Path
 from typing import Any
 
@@ -34,17 +35,12 @@ def valid_backend_name(val: str) -> str:
     return val
 
 
-def valid_min_processes(val: str) -> int:
+def valid_minimum_int(minimum: int, val: str) -> int:
     num = int(val)
-    if num < MIN_PROCESSES:
-        raise ArgumentTypeError(f'Must be at least {MIN_PROCESSES}')
-    return num
-
-
-def valid_positive_int(val: str) -> int:
-    num = int(val)
-    if num < 1:
-        raise ArgumentTypeError('Must be greater than zero')
+    if num < minimum:
+        word = 'zero' if 0 == minimum else str(minimum)
+        msg = f'Must be at least {word}'
+        raise ArgumentTypeError(msg)
     return num
 
 
@@ -56,8 +52,8 @@ def valid_positive_float(val: str) -> float:
 
 
 def valid_backoff_factor(val: str) -> float:
-    num = float(val)
-    if math.isnan(num) or math.isinf(num) or num < 1.0:
+    num = valid_positive_float(val)
+    if num < 1.0:
         raise ArgumentTypeError('Must be at least 1.0')
     return num
 
@@ -68,10 +64,8 @@ def valid_worker_id(val: str) -> str:
     return val
 
 
-def validate_fd(val: str) -> int:
-    fd = int(val)
-    if fd < 3:
-        raise ArgumentTypeError('Must be greater than 2')
+def valid_fd_number(val: str) -> int:
+    fd = valid_minimum_int(3, val)
     try:
         os.fstat(fd)
     except OSError as e:
@@ -87,13 +81,13 @@ class Command(BaseCommand):
             '--queue-name',
             default=DEFAULT_TASK_QUEUE_NAME,
             type=str,
-            help='The queues to process, separated by commas. Use * to process all queues.',
+            help="The queues to process, separated by commas. Use '*' to process all queues.",
         )
         parser.add_argument(
             '--exclude-queues',
             default='',
             type=str,
-            help='Queues to exclude when using --queue-name=*, separated by commas.',
+            help="Queues to exclude when using --queue-name='*', separated by commas.",
         )
         parser.add_argument(
             '--backend',
@@ -104,14 +98,14 @@ class Command(BaseCommand):
         )
         parser.add_argument(
             '--processes',
-            default=MIN_PROCESSES,
-            type=valid_min_processes,
+            default=max(2, MIN_PROCESSES),
+            type=partial(valid_minimum_int, MIN_PROCESSES),
             help=f'Number of worker processes to spawn (minimum {MIN_PROCESSES}).',
         )
         parser.add_argument(
             '--workers',
-            default=4,
-            type=valid_positive_int,
+            default=max(4, MIN_PROCESSES),
+            type=partial(valid_minimum_int, MIN_PROCESSES),
             help='Total concurrent task workers across all processes.',
         )
         parser.add_argument(
@@ -153,8 +147,14 @@ class Command(BaseCommand):
         parser.add_argument(
             '--s6-notify-fd',
             default=None,
-            type=validate_fd,
+            type=valid_fd_number,
             help='File descriptor for s6 readiness notification.',
+        )
+        parser.add_argument(
+            '--max-tasks',
+            default=1_000_000,
+            type=partial(valid_minimum_int, 0),
+            help='Task-submission budget per process before recycling; 0 disables recycling.',
         )
         parser.set_defaults(verbosity=None)
 
@@ -184,6 +184,7 @@ class Command(BaseCommand):
         interval: float,
         backoff: float,
         max_delay: float,
+        max_tasks: int,
         worker_id: str,
         lock_file: Path | None,
         s6_notify_fd: int | None,
@@ -197,7 +198,7 @@ class Command(BaseCommand):
         queue_names = queue_name.split(',')
         excluded_queue_names = exclude_queues.split(',') if exclude_queues else []
         if excluded_queue_names and '*' not in queue_names:
-            raise CommandError('--exclude-queues can only be used with --queue-name=*')
+            raise CommandError("--exclude-queues can only be used with --queue-name='*'")
 
         status = WorkerStatus(
             worker_id=worker_id,
@@ -235,6 +236,7 @@ class Command(BaseCommand):
                 initial_delay=interval,
                 backoff_factor=backoff,
                 max_delay=max_delay,
+                max_tasks=max_tasks,
             )
         finally:
             if started and not status.mark_stopped():

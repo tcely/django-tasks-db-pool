@@ -20,10 +20,13 @@ Command Process
 Pool-coordination database operations are handled only by `db-coordinator-thread` in the command process:
 
 - **No cross-process contention for pool-coordination operations**: Child worker processes never open database connections to claim tasks or update task statuses.
-- **Readiness barrier**: Worker processes emit `WORKER_READY` after completing their startup jitter (`[0.001s, 5.0s]`) and initializing their `ThreadPoolExecutor`. The coordinator invokes `WorkerStatus.mark_started()` only after every process reports `WORKER_READY`.
 
 > [!NOTE]
 > Code inside custom task functions may also access the database from worker threads.
+
+- **Readiness barrier**: Worker processes emit `WORKER_READY` after completing their startup jitter (`[0.001s, 5.0s]`) and initializing their `ThreadPoolExecutor`. The coordinator invokes `WorkerStatus.mark_started()` only after every process reports `WORKER_READY`.
+- **Process recycling (`--max-tasks`)**: Once a worker process submits `--max-tasks` tasks to its thread pool, it stops pulling from `task_queue`, waits for in-flight tasks to finish, closes its `ThreadRunnerRegistry` event loops and database connections, and exits so the coordinator respawns a fresh process in that slot.
+
 
 ## Lazy Claiming & Burst Ramp-Up
 

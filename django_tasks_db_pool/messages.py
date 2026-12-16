@@ -14,6 +14,8 @@ class EventKind(StrEnum):
     FAILED = 'failed'
     REQUEUE = 'requeue'
     RELINQUISH = 'relinquish'
+    PROCESS_BUDGET_SET = 'process_budget_set'
+    PROCESS_RETIREMENT = 'process_retirement'
 
 
 @dataclass(frozen=True, slots=True)

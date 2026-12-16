@@ -87,6 +87,9 @@ ignore_missing_imports = true
 django_settings_module = 'tests.settings'
 
 [tool.coverage.run]
+concurrency = ["multiprocessing", "thread"]
+parallel = true
+sigterm = true
 branch = true
 source = ['django_tasks_db_pool']
 

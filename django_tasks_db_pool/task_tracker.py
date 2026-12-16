@@ -37,9 +37,13 @@ class InFlightTaskTracker:
         self._slots = threading.BoundedSemaphore(total_capacity)
         self._task_queue = task_queue
         self._relinquish_task = relinquish_task
-        self._active: dict[str, tuple[Any, WorkItem]] = {}
-        self._owner: dict[str, int] = {}
+        self._active: dict[str, tuple[Any, WorkItem]] = dict()
+        self._owner: dict[str, int] = dict()
+        self._process_pids: dict[int, tuple[int, str]] = dict()
+        self._process_retirement: set[tuple[int, int, bool]] = set()
         self._event_handlers: dict[EventKind, EventHandler] = {
+            EventKind.PROCESS_BUDGET_SET: self._on_process_budget_set,
+            EventKind.PROCESS_RETIREMENT: self._on_process_retirement,
             EventKind.WORKER_READY: self._on_worker_ready,
             EventKind.STARTED_IN_PROCESS: self._on_started,
             EventKind.RELINQUISH: self._on_relinquish,
@@ -144,6 +148,25 @@ class InFlightTaskTracker:
             if queued_item is not None:
                 self.return_to_ready(queued_item.task_id)
 
+    def _on_process_budget_set(self, ev: WorkEvent, is_shutting_down: bool) -> None:
+        assert ev.pid is not None
+        self._process_pids[ev.worker_slot] = (ev.pid, '')
+        if 0 < ev.value:
+            row = (ev.worker_slot, ev.pid, True)
+            self._process_retirement.add(row)
+
+    def _on_process_retirement(self, ev: WorkEvent, is_shutting_down: bool) -> None:
+        assert ev.pid is not None
+        row = (ev.worker_slot, ev.pid, True)
+        if row in self._process_retirement:
+            self._process_retirement.discard(row)
+            row = (ev.worker_slot, ev.pid, False)
+            self._process_retirement.add(row)
+            self._process_pids[ev.worker_slot] = (
+                ev.pid,
+                f'process recycling after {ev.value} tasks',
+            )
+
     def _on_worker_ready(self, ev: WorkEvent, is_shutting_down: bool) -> None:
         self._ready_slots.add(ev.worker_slot)
 
@@ -166,6 +189,30 @@ class InFlightTaskTracker:
     def handle_event(self, ev: WorkEvent, is_shutting_down: bool) -> None:
         handler = self._event_handlers[ev.kind]
         handler(ev, is_shutting_down)
+
+    def process_pid(self, slot: int) -> int | None:
+        t = self._process_pids.get(slot)
+        return None if t is None else t[0]
+
+    def retirement_enabled(self, slot: int, pid: int) -> bool:
+        row = (slot, pid, True)
+        if row in self._process_retirement:
+            return True
+        row = (slot, pid, False)
+        return row in self._process_retirement
+
+    def retire_process(self, slot: int, pid: int) -> str:
+        if not self.retirement_enabled(slot, pid):
+            return str()
+        t = self._process_pids.get(slot)
+        if t is None or pid != t[0]:
+            return str()
+
+        self._process_pids.pop(slot, None)
+        self._process_retirement.discard((slot, pid, False))
+        self._process_retirement.discard((slot, pid, True))
+
+        return t[1]
 
     def tasks_for_slot(self, slot: int) -> list[str]:
         return [tid for tid, owner in self._owner.items() if owner == slot]
